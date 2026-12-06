@@ -1,0 +1,17 @@
+{
+  "method": "ResNet18 512-D top-5 cosine similarity",
+  "preprocessing": [
+    "0.5-99.5 percentile normalization",
+    "resize 224x224",
+    "grayscale to 3 channels",
+    "ImageNet normalization"
+  ],
+  "reference_samples": 1584,
+  "real_samples": 792,
+  "fake_samples": 792,
+  "top_k": 5,
+  "reference_similarity_mean": 97.52976989746094,
+  "reference_similarity_median": 97.60890197753906,
+  "anatomy_threshold_p01": 95.5736083984375,
+  "reference_similarity_p95": 98.5249252319336
+}

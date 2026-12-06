@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Between The Dots</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="stylesheet" href="style.css?v=lung-counterfactual-contributors-v2">
+</head>
+<body>
+    <div class="page-container">
+        <div class="header">
+            <div class="header-kicker">Interactive Feature Space Dashboard</div>
+            <h1 class="main-title">Between The Dots</h1>
+            <nav class="dataset-tabs" aria-label="Dataset workspace">
+                <a class="dataset-tab is-active" href="/" aria-current="page">Lung CT</a>
+                <a class="dataset-tab" href="/face.html">Face Images</a>
+                <a class="dataset-tab" href="/animal.html">Animals</a>
+            </nav>
+            <div class="header-stats" hidden>
+                <div class="stat-pill">
+                    <span class="stat-label">Real</span>
+                    <span class="stat-value" id="stat-real">0</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-label">Fake</span>
+                    <span class="stat-value" id="stat-fake">0</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-label">Latent Features</span>
+                    <span class="stat-value" id="stat-features">0</span>
+                </div>
+                <div class="stat-pill">
+                    <span class="stat-label">Linked Views</span>
+                    <span class="stat-value" id="stat-views">3</span>
+                </div>
+            </div>
+        </div>
+
+        <div id="dashboard-layout" class="dashboard-layout">
+            <div id="left-panel" class="left-panel">
+                <div class="control-card">
+                    <div class="card-heading-row">
+                        <div>
+                            <div class="section-kicker">Controls</div>
+                            <h3 class="card-title">Linked projection workspace</h3>
+                        </div>
+                    </div>
+
+                    <div class="workspace-toolbar">
+                        <div class="control-box">
+                            <label for="projection-select">Workspace</label>
+                            <select id="projection-select" class="number-input">
+                                <option value="all">All projections</option>
+                                <option value="pca">PCA</option>
+                                <option value="tsne">t-SNE</option>
+                                <option value="umap">UMAP</option>
+                            </select>
+                        </div>
+                        <button id="refresh-button" class="refresh-button">Refresh</button>
+                    </div>
+
+                    <div id="compare-action-container" class="control-box">
+                        <label>Compare Mode Action</label>
+                        <div class="compare-radio-group">
+                            <label class="compare-radio-option">
+                                <input type="radio" name="compare-action" value="existing" checked>
+                                <span>Compare existing images in clusters</span>
+                            </label>
+                            <label class="compare-radio-option">
+                                <input type="radio" name="compare-action" value="generate">
+                                <span>Generate new images</span>
+                            </label>
+                        </div>
+
+                        <div id="generation-method-container" class="generation-method-container" style="display: none;">
+                            <label>Generation option</label>
+                            <div class="compare-radio-group">
+                                <label class="compare-radio-option">
+                                    <input type="radio" name="generation-method" value="current" checked>
+                                    <span>1. Generate In Between Clusters</span>
+                                </label>
+                                <label class="compare-radio-option">
+                                    <input type="radio" name="generation-method" value="cluster">
+                                    <span>2. Generate within a cluster</span>
+                                </label>
+                            </div>
+                            <div id="generation-method-help" class="control-helper"></div>
+                            <button id="reset-generation-region-button" class="region-reset-button" type="button" style="display: none;">
+                                Select another region
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dbscan-cluster-breakdown-card" class="plot-card" style="display: none;">
+                    <div class="section-kicker">DBSCAN Breakdown</div>
+                    <h3 class="dbscan-breakdown-title">Clusters one by one with feature patterns</h3>
+                    <p class="dbscan-breakdown-description">
+                        Each cluster is highlighted in PCA space and paired with an interactive parallel
+                        coordinate view of its most variable features.
+                    </p>
+                    <div id="dbscan-cluster-breakdown" class="dbscan-cluster-breakdown">
+                        <div class="dbscan-cluster-card">
+                            <div class="dbscan-cluster-header">
+                                <div id="dbscan-cluster-title" class="dbscan-cluster-title"></div>
+                                <div id="dbscan-cluster-meta" class="dbscan-cluster-meta"></div>
+                            </div>
+                            <div class="dbscan-cluster-graphs">
+                                <div id="dbscan-cluster-highlight-graph" class="dbscan-cluster-graph"></div>
+                                <div id="dbscan-cluster-parcoords-graph" class="dbscan-cluster-graph"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dbscan-cluster-nav">
+                        <div id="dbscan-cluster-progress" class="dbscan-cluster-progress"></div>
+                        <div class="dbscan-cluster-nav-buttons">
+                            <button id="dbscan-prev-cluster-button" class="refresh-button dbscan-next-button">&lt;- Previous Cluster</button>
+                            <button id="dbscan-next-cluster-button" class="refresh-button dbscan-next-button">Next Cluster -&gt;</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="compare-plot-container" class="compare-plot-card">
+                    <div class="shared-plot-legend" aria-label="Plot legend">
+                        <span class="shared-legend-item">
+                            <span class="shared-legend-dot shared-legend-dot-selected"></span>
+                            <span>selected</span>
+                        </span>
+                        <span class="shared-legend-item shared-basin-legend-item">
+                            <span class="shared-basin-gradient"></span>
+                            <span>dense basin</span>
+                            <span class="shared-basin-direction">dense &rarr; sparse</span>
+                        </span>
+                    </div>
+
+                    <div class="linked-plot-panel">
+                        <div class="plot-card-header">
+                            <div>
+                                <div class="section-kicker">Projection</div>
+                                <h3 class="plot-card-title">PCA</h3>
+                            </div>
+                            <button id="dbscan-toggle-button" class="refresh-button dbscan-toggle-button">Perform DBSCAN on PCA</button>
+                        </div>
+                        <svg id="compare-pca-plot" class="projection-graph projection-graph-2d"></svg>
+                        <svg id="compare-pca-plot-3d" class="projection-graph projection-graph-3d"></svg>
+                    </div>
+
+                    <div class="linked-plot-panel">
+                        <div class="plot-card-header">
+                            <div>
+                                <div class="section-kicker">Projection</div>
+                                <h3 class="plot-card-title">t-SNE</h3>
+                            </div>
+                        </div>
+                        <svg id="compare-tsne-plot" class="projection-graph projection-graph-2d"></svg>
+                        <svg id="compare-tsne-plot-3d" class="projection-graph projection-graph-3d"></svg>
+                    </div>
+
+                    <div class="linked-plot-panel">
+                        <div class="plot-card-header">
+                            <div>
+                                <div class="section-kicker">Projection</div>
+                                <h3 class="plot-card-title">UMAP</h3>
+                            </div>
+                        </div>
+                        <svg id="compare-umap-plot" class="projection-graph projection-graph-2d"></svg>
+                        <svg id="compare-umap-plot-3d" class="projection-graph projection-graph-3d"></svg>
+                    </div>
+                </div>
+            </div>
+
+            <section id="embedding-gallery" class="embedding-gallery" hidden aria-label="Embedding cluster gallery">
+                <div class="embedding-gallery-toolbar">
+                    <div class="embedding-gallery-heading">
+                        <div class="section-kicker">Gallery</div>
+                        <h3 id="embedding-gallery-title">Cluster gallery</h3>
+                        <div id="embedding-gallery-status" role="status"></div>
+                    </div>
+                    <div id="gallery-analysis-controls"></div>
+                </div>
+                <details id="gallery-selected-region" hidden>
+                    <summary>Selected region images + Grad-CAM</summary>
+                    <div id="gallery-selection-controls"></div>
+                </details>
+                <div id="embedding-gallery-scroll" class="embedding-gallery-scroll" tabindex="0" aria-label="Scrollable clusters"></div>
+            </section>
+
+            <div id="right-panel" class="right-panel">
+                <div id="focused-generation-controls"></div>
+                <div id="gradcam-control-card" class="gradcam-control-card">
+                    <div class="section-kicker">Analysis</div>
+                    <h3>Grad-CAM Feature Projection</h3>
+                    <div class="control-box">
+                        <label for="gradcam-feature-dropdown">Choose latent feature</label>
+                        <select id="gradcam-feature-dropdown" class="number-input"></select>
+                    </div>
+                    <div id="gradcam-summary" class="selected-summary" hidden></div>
+                </div>
+
+                <div id="single-image-card" class="image-card">
+                    <div class="section-kicker">Single Sample</div>
+                    <h3>Single Selected CT Slice</h3>
+                    <div id="image-info" class="image-info">Click a point to view one image.</div>
+                    <img id="selected-image" class="selected-image hidden-image" alt="Selected CT slice">
+                </div>
+
+                <div id="generated-image-card" class="image-card" style="display: none;">
+                    <div class="section-kicker">Generation</div>
+                    <div class="generated-heading-row">
+                        <h3>Generated Lung CT Images</h3>
+                        <div id="generation-status" role="status">0 generated images</div>
+                    </div>
+                    <img id="generated-image" class="selected-image hidden-image" alt="Generated CT image">
+                    <div id="generated-history" class="generated-history" tabindex="0" aria-label="Scrollable generated images"></div>
+                </div>
+
+                <div id="cluster-card" class="cluster-card" style="display: none;">
+                    <div class="section-kicker">Selection Gallery</div>
+                    <h3>Selected Region / Cluster Images + Grad-CAM</h3>
+                    <div id="selected-image-grid" class="selected-image-grid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js?v=lung-image-label-v1"></script>
+</body>
+</html>

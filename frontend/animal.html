@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animals · Between The Dots</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="stylesheet" href="style.css?v=shared-gallery-toolbar-v1">
+</head>
+<body>
+    <div class="page-container">
+        <header class="header">
+            <div class="header-kicker">Interactive Feature Space Dashboard</div>
+            <h1 class="main-title">Between The Dots</h1>
+            <nav class="dataset-tabs" aria-label="Dataset workspace">
+                <a class="dataset-tab" href="/">Lung CT</a>
+                <a class="dataset-tab" href="/face.html">Face Images</a>
+                <a class="dataset-tab is-active" href="/animal.html" aria-current="page">Animals</a>
+            </nav>
+        </header>
+
+        <main id="face-dashboard" class="dashboard-layout focused-workspace face-workspace" aria-busy="true">
+            <section class="left-panel">
+                <div class="control-card">
+                    <div class="section-kicker">Controls</div>
+                    <h3 class="card-title">Animal feature workspace</h3>
+                    <div class="workspace-toolbar">
+                        <div class="control-box">
+                            <label for="face-projection-select">Workspace</label>
+                            <select id="face-projection-select" class="number-input">
+                                <option value="PCA">PCA</option>
+                                <option value="t-SNE" selected>t-SNE</option>
+                                <option value="UMAP">UMAP</option>
+                            </select>
+                        </div>
+                        <button id="face-refresh-button" class="refresh-button" type="button">Refresh</button>
+                    </div>
+                </div>
+
+                <div id="face-plot-card" class="compare-plot-card face-projection-card">
+                    <div class="shared-plot-legend">
+                        <span class="shared-legend-item"><span class="shared-legend-dot shared-legend-dot-real"></span>animal</span>
+                        <span class="shared-legend-item"><span class="shared-legend-dot shared-legend-dot-selected"></span>contributor</span>
+                        <span id="face-scope-label" class="face-scope-label">whole feature space</span>
+                    </div>
+                    <div class="linked-plot-panel">
+                        <div class="plot-card-header">
+                            <div>
+                                <div class="section-kicker">Projection</div>
+                                <h3 id="face-projection-title" class="plot-card-title">t-SNE</h3>
+                            </div>
+                        </div>
+                        <svg id="face-plot-2d" class="projection-graph projection-graph-2d" aria-label="2D animal projection"></svg>
+                        <svg id="face-plot-3d" class="projection-graph projection-graph-3d" aria-label="Rotatable 3D animal projection"></svg>
+                    </div>
+                </div>
+            </section>
+
+            <section class="embedding-gallery face-gallery" aria-label="Animal cluster gallery">
+                <div class="embedding-gallery-toolbar">
+                    <div class="embedding-gallery-heading">
+                        <div class="section-kicker">Gallery</div>
+                        <h3 id="face-gallery-title">t-SNE animal cluster gallery</h3>
+                        <div id="face-gallery-status" role="status">Preparing animal workspace…</div>
+                    </div>
+                    <div id="gallery-analysis-controls">
+                        <div class="gradcam-control-card face-feature-control">
+                            <div class="control-box">
+                                <label for="face-feature-select">Choose latent feature</label>
+                                <select id="face-feature-select" class="number-input"></select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="face-gallery-scroll" class="embedding-gallery-scroll" tabindex="0"></div>
+            </section>
+
+            <aside class="right-panel">
+                <div class="control-card face-generation-options">
+                    <div class="section-kicker">Generation option</div>
+                    <div class="compare-radio-group">
+                        <label class="compare-radio-option">
+                            <input type="radio" name="face-generation-mode" value="current" checked>
+                            <span>1. Current format</span>
+                        </label>
+                        <label class="compare-radio-option">
+                            <input type="radio" name="face-generation-mode" value="cluster">
+                            <span>2. Generate within a cluster</span>
+                        </label>
+                    </div>
+                    <p id="face-generation-help" class="control-helper">Click or box-select anywhere in the 2D projection to generate an animal image.</p>
+                    <button id="face-reset-scope" class="region-reset-button" type="button" hidden>Use whole feature space</button>
+                </div>
+
+                <div id="face-generated-card" class="image-card face-generated-card">
+                    <div class="section-kicker">Generation</div>
+                    <div class="face-generated-heading-row">
+                        <h3>Generated Animal Images</h3>
+                        <div id="face-generation-status" role="status">0 generated images</div>
+                    </div>
+                    <div id="face-generated-history" class="generated-history" tabindex="0"></div>
+                </div>
+            </aside>
+        </main>
+    </div>
+    <script type="module" src="js/animal-main.js?v=hide-generation-confidence-v1"></script>
+</body>
+</html>

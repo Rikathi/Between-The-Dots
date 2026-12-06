@@ -1,0 +1,27 @@
+{
+  "pipeline": [
+    "0.5-99.5 percentile normalization",
+    "resize 224x224",
+    "grayscale to 3 channels",
+    "ImageNet normalization",
+    "ResNet18 512-D",
+    "StandardScaler",
+    "PCA",
+    "IsolationForest decision_function",
+    "reference-score percentile"
+  ],
+  "reference_samples": 1584,
+  "pca_components": 152,
+  "pca_explained_variance": 0.9505601525306702,
+  "isolation_trees": 500,
+  "real": {
+    "samples": 792,
+    "mean_percentile": 42.310972732374246,
+    "median_percentile": 38.57323232323232
+  },
+  "fake": {
+    "samples": 792,
+    "mean_percentile": 57.77320235180083,
+    "median_percentile": 60.70075757575758
+  }
+}

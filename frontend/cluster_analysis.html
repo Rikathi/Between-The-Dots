@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cluster Distance Analysis</title>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link rel="stylesheet" href="cluster-analysis.css?v=feature-distances-v5">
+</head>
+<body>
+    <main class="analysis-shell">
+        <header class="analysis-header">
+            <div>
+                <div class="eyebrow">Independent validation report</div>
+                <h1>Cluster Distance Analysis</h1>
+                <p>Real and generated samples are evaluated in the standardized 128-dimensional latent space. This report is separate from the Feature Space Explorer.</p>
+            </div>
+            <div class="legend" aria-label="Point legend">
+                <span><i class="dot real"></i>Real</span>
+                <span><i class="dot generated"></i>Generated</span>
+            </div>
+        </header>
+
+        <section class="controls-card" aria-label="Analysis controls">
+            <label>Cluster source
+                <select id="analysis-projection">
+                    <option value="PCA">PCA clusters</option>
+                    <option value="t-SNE" selected>t-SNE clusters</option>
+                    <option value="UMAP">UMAP clusters</option>
+                </select>
+            </label>
+            <label>Cluster
+                <select id="analysis-cluster"></select>
+            </label>
+            <div id="analysis-counts" class="count-strip"></div>
+        </section>
+
+        <div id="analysis-status" class="status" role="status">Loading cluster analysis…</div>
+
+        <section id="analysis-verdict" class="verdict-card" hidden>
+            <div>
+                <div class="eyebrow">Integration result</div>
+                <h2 id="verdict-title"></h2>
+                <p id="verdict-copy"></p>
+            </div>
+            <div class="ratio-block">
+                <span>G→R / R→R mean-distance ratio</span>
+                <strong id="integration-ratio">—</strong>
+            </div>
+        </section>
+
+        <div id="analysis-results" hidden>
+            <section class="section-block">
+                <div class="section-number">1</div>
+                <div class="section-heading">
+                    <h2>Real-to-real nearest-neighbor distance</h2>
+                    <p>For each real sample, distance to its closest different real sample in all 128 dimensions.</p>
+                </div>
+                <div class="metric-layout">
+                    <div id="rr-kpis" class="kpi-grid"></div>
+                    <svg id="rr-histogram" class="chart" aria-label="Real-to-real distance distribution"></svg>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <div class="section-number">2</div>
+                <div class="section-heading">
+                    <h2>Generated-to-generated nearest-neighbor distance</h2>
+                    <p>Measures spacing and diversity among the orange generated samples.</p>
+                </div>
+                <div class="metric-layout">
+                    <div id="gg-kpis" class="kpi-grid"></div>
+                    <svg id="gg-histogram" class="chart" aria-label="Generated-to-generated distance distribution"></svg>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <div class="section-number">3</div>
+                <div class="section-heading">
+                    <h2>Generated-to-real nearest-neighbor distance</h2>
+                    <p>For every generated sample, distance to the closest real sample in the cluster.</p>
+                </div>
+                <div class="metric-layout">
+                    <div id="gr-kpis" class="kpi-grid"></div>
+                    <svg id="gr-histogram" class="chart" aria-label="Generated-to-real distance distribution"></svg>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <div class="section-number">4</div>
+                <div class="section-heading">
+                    <h2>Mean, standard deviation and coefficient of variation</h2>
+                    <p>Error bars show mean ± one standard deviation. CV describes relative spacing variability.</p>
+                </div>
+                <svg id="summary-chart" class="chart wide-chart" aria-label="Distance summary comparison"></svg>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Analysis</th><th>Samples</th><th>Mean</th><th>Std. dev.</th><th>CV</th><th>Median</th></tr></thead>
+                        <tbody id="summary-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <div class="section-number">5</div>
+                <div class="section-heading">
+                    <h2>Curve position versus CT slice index</h2>
+                    <p id="curve-method"></p>
+                </div>
+                <div id="correlation-kpis" class="correlation-grid"></div>
+                <svg id="curve-chart" class="chart wide-chart" aria-label="Curve position and slice index correlation"></svg>
+            </section>
+
+            <section class="section-block">
+                <div class="section-number">6</div>
+                <div class="section-heading">
+                    <h2>PCA, t-SNE and UMAP comparison</h2>
+                    <p>Distance correlation compares 2D pairwise distances with 128D distances. Neighbor preservation reports the average overlap of five nearest neighbors.</p>
+                </div>
+                <div id="projection-grid" class="projection-grid"></div>
+            </section>
+
+            <section class="section-block">
+                <div class="section-number">7</div>
+                <div class="section-heading">
+                    <h2>Systematic real → generated displacement test</h2>
+                    <p>Real and generated samples are paired monotonically by their local position along the cluster curve. Cosine similarities are calculated between their displacement vectors in the standardized 128-D space. These are inferred local matches, not known paired scans.</p>
+                </div>
+                <div id="displacement-kpis" class="correlation-grid displacement-grid"></div>
+                <div id="displacement-verdict" class="inline-result"></div>
+                <div class="two-chart-grid">
+                    <div>
+                        <h3>Pairwise displacement cosine similarities</h3>
+                        <svg id="cosine-histogram" class="chart" aria-label="Histogram of displacement-vector cosine similarities"></svg>
+                    </div>
+                    <div>
+                        <h3 id="pairing-chart-title">Local real-generated pairings</h3>
+                        <svg id="pairing-chart" class="chart" aria-label="Matched real and generated points in the selected projection"></svg>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <div class="section-number">8</div>
+                <div class="section-heading">
+                    <h2>128-D real versus generated classifier</h2>
+                    <p>A lightweight L2-regularized logistic classifier is evaluated with reproducible stratified five-fold cross-validation. High held-out accuracy indicates a learnable real/generated domain direction.</p>
+                </div>
+                <div id="classifier-kpis" class="correlation-grid classifier-grid"></div>
+                <div id="classifier-verdict" class="inline-result"></div>
+                <div class="two-chart-grid classifier-charts">
+                    <div>
+                        <h3>Held-out accuracy by fold</h3>
+                        <svg id="classifier-fold-chart" class="chart" aria-label="Classifier accuracy for each validation fold"></svg>
+                    </div>
+                    <div>
+                        <h3>Aggregated confusion matrix</h3>
+                        <div id="confusion-matrix" class="confusion-matrix" aria-label="Classifier confusion matrix"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-block">
+                <div class="section-number">9</div>
+                <div class="section-heading">
+                    <h2>Individual feature values and real/generated distances</h2>
+                    <p>Every line below is one image across all 128 standardized latent features. Blue lines are real images and orange lines are generated images; no class mean is plotted.</p>
+                </div>
+                <div id="feature-distance-guidance" class="inline-result"></div>
+                <div class="restored-coefficient-block">
+                    <h3>Twenty strongest logistic coefficients</h3>
+                    <svg id="coefficient-chart" class="chart coefficient-chart" aria-label="Strongest signed logistic regression coefficients"></svg>
+                </div>
+                <div class="feature-profile-block">
+                    <h3>Individual image feature profiles</h3>
+                    <svg id="feature-profile-chart" class="chart feature-profile-chart" aria-label="Individual standardized feature values for real and generated images"></svg>
+                </div>
+                <div class="feature-distance-grid">
+                    <article>
+                        <h3>Bhattacharyya distance</h3>
+                        <svg id="bhattacharyya-chart" class="chart feature-distance-chart" aria-label="Bhattacharyya distance for each latent feature"></svg>
+                        <p class="distance-chart-description">Computes the negative logarithm of the overlap coefficient between the smoothed real and generated histograms. A value of 0 means identical distributions; larger values mean less overlap.</p>
+                    </article>
+                    <article>
+                        <h3>Hellinger distance</h3>
+                        <svg id="hellinger-chart" class="chart feature-distance-chart" aria-label="Hellinger distance for each latent feature"></svg>
+                        <p class="distance-chart-description">Measures the Euclidean separation between the square roots of the real and generated histogram probabilities. It is bounded from 0 (identical) to 1 (completely separated).</p>
+                    </article>
+                    <article>
+                        <h3>Earth Mover distance</h3>
+                        <svg id="earth-mover-chart" class="chart feature-distance-chart" aria-label="Earth Mover distance for each latent feature"></svg>
+                        <p class="distance-chart-description">Computes the area between the empirical real and generated cumulative distributions, equivalent to Wasserstein-1 distance. It quantifies how far probability mass must move to align the two feature distributions.</p>
+                    </article>
+                </div>
+                <div class="ranked-distance-heading">
+                    <h3>Ranked feature-distance heatmap</h3>
+                    <p>Features are sorted by their combined relative separation. Darker cells indicate a larger distance within that metric, and every cell shows the exact value.</p>
+                </div>
+                <div class="ranked-distance-table-wrap">
+                    <table class="ranked-distance-table">
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Feature</th>
+                                <th>Bhattacharyya</th>
+                                <th>Hellinger</th>
+                                <th>Earth Mover</th>
+                                <th>Combined relative separation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="feature-distance-table"></tbody>
+                    </table>
+                </div>
+                <div class="combined-score-formula" aria-label="Combined score equals B divided by B max, plus H divided by H max, plus E divided by E max, all divided by 3">
+                    <span>Combined score =</span>
+                    <span class="formula-fraction">
+                        <span class="formula-numerator"><i>B</i>/<i>B</i><sub>max</sub> + <i>H</i>/<i>H</i><sub>max</sub> + <i>E</i>/<i>E</i><sub>max</sub></span>
+                        <span class="formula-denominator">3</span>
+                    </span>
+                </div>
+                <p class="method-note">Bhattacharyya and Hellinger distances use shared per-feature histograms with light Jeffreys smoothing. Earth Mover distance is the exact one-dimensional Wasserstein-1 distance between the empirical real and generated values. Larger values indicate greater separation for that feature.</p>
+            </section>
+        </div>
+    </main>
+
+    <button id="insight-panel-launcher" class="insight-panel-launcher" type="button" aria-controls="insight-panel" aria-expanded="true" hidden>
+        Technical interpretation
+    </button>
+
+    <aside id="insight-panel" class="insight-panel" aria-label="Technical interpretation of the reference-cluster results">
+        <header class="insight-panel-header">
+            <div>
+                <div class="eyebrow">Reference-cluster synthesis</div>
+                <h2>Technical interpretation</h2>
+            </div>
+            <button id="insight-panel-close" class="insight-panel-close" type="button" aria-label="Close technical interpretation">×</button>
+        </header>
+
+        <div class="insight-panel-scroll" tabindex="0">
+            <p class="insight-scope">Concise interpretation of the supplied 144-sample result. These fixed values describe that reference analysis; the numerical dashboard itself remains cluster-dependent.</p>
+
+            <section class="insight-section">
+                <span class="insight-step">01</span>
+                <h3>Distance structure</h3>
+                <p>Real samples exhibit heterogeneous local density: <strong>R→R mean 0.778</strong>, reported <strong>median 1.965</strong>, SD 1.684 and CV 2.165.</p>
+                <p>Generated samples are more regularly dispersed (<strong>G→G 4.454 ± 0.499</strong>, CV 0.112), while their nearest-real distance is similarly large (<strong>G→R 4.714 ± 0.469</strong>).</p>
+                <div class="insight-finding">Generated samples are neither tightly collapsed nor nearest-neighbor copies of the real samples. Their local-distance scale indicates a substantial representation gap.</div>
+            </section>
+
+            <section class="insight-section">
+                <span class="insight-step">02</span>
+                <h3>Manifold organization</h3>
+                <p>The weak curve-position/slice-index association (<strong>|ρ| ≈ 0.18</strong>) indicates that the visible trajectory is not explained simply by axial CT position.</p>
+                <dl class="insight-metrics">
+                    <div><dt>PCA</dt><dd>ρ<sub>dist</sub> 0.31 · 5-NN 0.33</dd></div>
+                    <div><dt>t-SNE</dt><dd>ρ<sub>dist</sub> 0.76 · 5-NN 0.77</dd></div>
+                    <div><dt>UMAP</dt><dd>ρ<sub>dist</sub> 0.67 · 5-NN 0.61</dd></div>
+                </dl>
+                <div class="insight-finding">Related trajectories occur in both nonlinear projections, so the organization is not unique to t-SNE; exact 2-D curve geometry should still not be interpreted literally.</div>
+            </section>
+
+            <section class="insight-section">
+                <span class="insight-step">03</span>
+                <h3>Local versus global domain shift</h3>
+                <p>Local real→generated displacement vectors are weakly aligned (<strong>mean cosine 0.10</strong>, median 0.08), rejecting a single uniform translation <span class="insight-equation">z<sub>G</sub> ≈ z<sub>R</sub> + Δ</span>.</p>
+                <p>Nevertheless, 128-D logistic regression separates the domains with <strong>97% cross-validated accuracy</strong>, 97% balanced accuracy and <strong>ROC-AUC 1.00</strong>; only 5 of 144 held-out predictions are incorrect.</p>
+                <p>The learned direction aligns strongly with the population centroid shift: <strong>cos(w, μ<sub>G</sub> − μ<sub>R</sub>) = 0.961</strong>.</p>
+                <div class="insight-finding">The domain gap is globally consistent and directly detectable in 128-D, but its local displacement varies across the manifold.</div>
+            </section>
+
+            <section class="insight-section insight-figure-nine">
+                <span class="insight-step">Fig 9</span>
+                <h3>Which individual features differ</h3>
+                <p>The profile plot preserves every selected image as a separate 128-feature line: <strong class="insight-real">blue</strong> for real and <strong class="insight-generated">orange</strong> for generated. It does not replace the samples with class means.</p>
+                <p>Bhattacharyya and Hellinger distances compare the real and generated value distributions for each feature. Earth Mover distance measures how far the empirical values must move to transform one distribution into the other.</p>
+                <div class="insight-finding">Peaks shared by all three distance plots identify latent features with the clearest and most consistent real/generated separation.</div>
+                <p><strong>Technical detail:</strong> Bhattacharyya and Hellinger operate on smoothed per-feature probability histograms to quantify overlap and geometric divergence.<br>Earth Mover computes the one-dimensional Wasserstein-1 integral between empirical CDFs, measuring the feature-value shift required to align generated and real distributions.</p>
+            </section>
+
+            <section class="insight-section insight-conclusion">
+                <span class="insight-step">04</span>
+                <h3>Integrated conclusion</h3>
+                <p>Generated CT representations preserve aspects of the structural organization found in real CT data while occupying a systematically different latent distribution. They remain internally dispersed, are not simple copies, and do not form a uniformly translated duplicate of the real manifold.</p>
+                <blockquote>The evidence supports a systematic but locally varying real-to-generated domain shift in the learned 128-D representation.</blockquote>
+            </section>
+
+            <section class="insight-section insight-next">
+                <span class="insight-step">Next</span>
+                <h3>Mechanistic follow-up</h3>
+                <p>Determine which image properties explain the discriminative direction: texture, HU/intensity statistics, noise, sharpness, anatomy or generator-specific artifacts. The ranked coefficients and score-ordered CT exemplars in Figure 9 provide the starting point.</p>
+            </section>
+        </div>
+    </aside>
+
+    <script type="module" src="js/cluster-analysis.js?v=feature-distances-v4"></script>
+</body>
+</html>
